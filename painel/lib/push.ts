@@ -17,6 +17,20 @@ export type PushResult =
   | 'disabled' // servidor sem chaves VAPID
   | 'error';
 
+/**
+ * Diz se o servidor tem o push ligado (chaves VAPID configuradas). Devolve
+ * `null` se não foi possível consultar — o chamador trata como "indeterminado"
+ * e não mostra alarme falso.
+ */
+export async function pushServerEnabled(): Promise<boolean | null> {
+  try {
+    const { enabled } = await apiFetch<{ enabled: boolean }>('push/public-key');
+    return Boolean(enabled);
+  } catch {
+    return null;
+  }
+}
+
 /** Suporte a notificações push neste navegador. */
 export function pushSupported(): boolean {
   return (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell, BellRing, Send, Volume2, VolumeX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,13 +12,23 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useUnread } from '@/components/realtime-provider';
-import { sendPushTest } from '@/lib/push';
+import { useSession } from '@/components/session-provider';
+import { pushServerEnabled, sendPushTest } from '@/lib/push';
+import { isManager } from '@/lib/types';
 
 /** Sino de avisos: contador de não lidas + controles de notificação e som. */
 export function NotificationsBell() {
   const { totalUnread, notifStatus, enableNotifications, soundOn, toggleSound } = useUnread();
+  const user = useSession();
+  const manager = isManager(user.role);
   const [testing, setTesting] = useState(false);
+  // null = ainda consultando/indeterminado; false = servidor sem chaves VAPID.
+  const [serverPush, setServerPush] = useState<boolean | null>(null);
   const has = totalUnread > 0;
+
+  useEffect(() => {
+    void pushServerEnabled().then(setServerPush);
+  }, []);
 
   async function handleTest() {
     setTesting(true);
@@ -52,6 +62,13 @@ export function NotificationsBell() {
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>{has ? `${totalUnread} não lida(s)` : 'Avisos'}</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {serverPush === false && (
+          <DropdownMenuLabel className="whitespace-normal text-xs font-normal text-destructive">
+            {manager
+              ? 'Avisos no celular desligados no servidor. Defina as chaves VAPID no .env e reinicie a API.'
+              : 'Avisos no celular indisponíveis no momento.'}
+          </DropdownMenuLabel>
+        )}
         {notifStatus === 'granted' ? (
           <>
             <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">

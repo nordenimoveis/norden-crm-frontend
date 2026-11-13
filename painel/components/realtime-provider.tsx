@@ -225,7 +225,9 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     // se o navegador não suportar push (mantém o aviso dentro do CRM).
     void enablePush()
       .then((r) => {
-        if (r === 'unsupported') return Notification.requestPermission();
+        // Sem suporte a push OU servidor sem chaves VAPID: ainda assim pede a
+        // permissão simples, para o aviso dentro do navegador (balão + som) valer.
+        if (r === 'unsupported' || r === 'disabled') return Notification.requestPermission();
         return Notification.permission;
       })
       .then((p) => setNotifStatus(p as NotifStatus))
