@@ -147,6 +147,9 @@ export function Composer({
       .replace(/\{\{\s*3\s*\}\}/g, subject.trim() || '[assunto]');
   }, [reengageVariants, variant, subject]);
 
+  /** Variação "mensagem livre": o {{3}} é a frase inteira → campo maior. */
+  const isFreeVariant = reengageVariants?.find((v) => v.variant === variant)?.free ?? false;
+
   // Colar print (Ctrl/Cmd+V com imagem na área de transferência).
   function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
     if (noteMode || disabled) return;
@@ -408,8 +411,12 @@ export function Composer({
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Fora das 24h só dá para enviar template. Escolha o <span className="font-medium text-foreground">tom</span> e escreva o{' '}
-            <span className="font-medium text-foreground">assunto</span> para retomar conectado ao que você falou com o cliente.
+            Fora das 24h só dá para enviar template. Escolha o <span className="font-medium text-foreground">tom</span>
+            {isFreeVariant ? (
+              <> e escreva a <span className="font-medium text-foreground">mensagem</span> da retomada, do seu jeito.</>
+            ) : (
+              <> e escreva o <span className="font-medium text-foreground">assunto</span> para retomar conectado ao que você falou com o cliente.</>
+            )}
           </p>
           {reengageVariants && reengageVariants.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
@@ -434,8 +441,8 @@ export function Composer({
             autoFocus
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
-            maxLength={120}
-            placeholder="ex.: o book do Origem Jurerê"
+            maxLength={isFreeVariant ? 300 : 120}
+            placeholder={isFreeVariant ? 'escreva a frase da retomada, no seu tom' : 'ex.: o book do Origem Jurerê'}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && subject.trim()) {
                 e.preventDefault();

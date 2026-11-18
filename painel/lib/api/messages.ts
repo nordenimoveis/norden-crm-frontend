@@ -52,6 +52,8 @@ export interface ReengageVariant {
   template: string;
   /** Corpo do template com {{1}} cliente, {{2}} corretor, {{3}} assunto. */
   body: string;
+  /** Variação "mensagem livre": o {{3}} é a frase inteira (campo maior). */
+  free?: boolean;
 }
 
 /** Catálogo das variações de retomada (rótulo + corpo para o preview). */
