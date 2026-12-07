@@ -21,6 +21,17 @@ export const deleteCampaignTemplate = (id: string) =>
 export const syncCampaignTemplates = () =>
   apiFetch<{ imported: number; updated: number; total: number }>('campaign-templates/sync', { method: 'POST', body: JSON.stringify({}) });
 
+/** Modelo coringa de campanha personalizada (mensagem + imagem + botões). */
+export interface CampaignShell {
+  name: string;
+  label: string;
+  buttons: string[];
+  templateId: string | null;
+  available: boolean;
+}
+
+export const getCampaignShells = () => apiFetch<CampaignShell[]>('campaigns/shells');
+
 /* Campanhas */
 export const getCampaigns = () => apiFetch<Campaign[]>('campaigns');
 
@@ -32,8 +43,13 @@ export const getCampaignRecipients = (id: string) =>
 export const previewAudience = (filters: CampaignFilters) =>
   apiFetch<{ count: number }>('campaigns/preview-audience', { method: 'POST', body: JSON.stringify(filters) });
 
-export const createCampaign = (input: { name: string; templateId: string; filters: CampaignFilters }) =>
-  apiFetch<Campaign>('campaigns', { method: 'POST', body: JSON.stringify(input) });
+export const createCampaign = (input: {
+  name: string;
+  templateId: string;
+  filters: CampaignFilters;
+  message?: string;
+  imageUrl?: string;
+}) => apiFetch<Campaign>('campaigns', { method: 'POST', body: JSON.stringify(input) });
 
 export const launchCampaign = (id: string, scheduledFor?: string | null) =>
   apiFetch<Campaign>(`campaigns/${id}/launch`, { method: 'POST', body: JSON.stringify({ scheduledFor: scheduledFor ?? null }) });

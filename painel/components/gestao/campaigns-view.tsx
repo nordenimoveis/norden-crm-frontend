@@ -13,12 +13,13 @@ import {
   useCampaigns,
   useCampaignMutations,
   useCampaignRecipients,
+  useCampaignShells,
   useCampaignTemplates,
   useTemplateMutations,
 } from '@/hooks/use-campaigns';
 import { useStages } from '@/hooks/use-pipeline';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
-import { previewAudience } from '@/lib/api/campaigns';
+import { previewAudience, type CampaignShell } from '@/lib/api/campaigns';
 import { getLeadCampaigns } from '@/lib/api/leads';
 import { ApiError } from '@/lib/api/client';
 import {
@@ -360,11 +361,17 @@ function HeaderMediaEditor({ template, onError }: { template: CampaignTemplate; 
 function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: (m: string | null) => void }) {
   const { data: templates = [] } = useCampaignTemplates();
   const activeTemplates = templates.filter((t) => t.active);
+  const shells = useCampaignShells().data ?? [];
   const stages = useStages().data ?? [];
   const { create, launch } = useCampaignMutations();
 
+  const [mode, setMode] = useState<'personalizada' | 'pronto'>('personalizada');
   const [name, setName] = useState('');
   const [templateId, setTemplateId] = useState('');
+  // Modo personalizado:
+  const [shellName, setShellName] = useState('norden_campanha_cta');
+  const [message, setMessage] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [temps, setTemps] = useState<string[]>([]);
   const [stageKeys, setStageKeys] = useState<string[]>([]);
   const [sources, setSources] = useState<string[]>([]);
@@ -383,16 +390,22 @@ function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: 
   const debFilters = useDebouncedValue(filters, 400);
   const audience = useQuery({ queryKey: ['audience', debFilters], queryFn: () => previewAudience(debFilters) });
   const template = activeTemplates.find((t) => t.id === templateId);
+  const shell = shells.find((s) => s.name === shellName);
+  const anyShellAvailable = shells.some((s) => s.available);
 
   const toggle = (arr: string[], v: string, set: (a: string[]) => void) =>
     set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   async function submit() {
     onError(null);
-    if (!name.trim() || !templateId) return;
+    if (!name.trim()) return;
     setSubmitting(true);
     try {
-      const campaign = await create.mutateAsync({ name: name.trim(), templateId, filters });
+      const payload =
+        mode === 'personalizada'
+          ? { name: name.trim(), templateId: shell?.templateId ?? '', filters, message: message.trim(), imageUrl: imageUrl.trim() }
+          : { name: name.trim(), templateId, filters };
+      const campaign = await create.mutateAsync(payload);
       const iso = when === 'agendar' && scheduledFor ? new Date(scheduledFor).toISOString() : null;
       await launch.mutateAsync({ id: campaign.id, scheduledFor: iso });
       onClose();
@@ -411,42 +424,65 @@ function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: 
         </DialogHeader>
 
         <div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
-          <div className="space-y-1.5">
-            <Label htmlFor="c-name">Nome da campanha</Label>
-            <Input id="c-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex.: Lançamento Praia do Forte" />
+          {/* Tipo de campanha */}
+          <div className="flex gap-2 text-sm">
+            <button type="button" onClick={() => setMode('personalizada')} className={cn('flex-1 rounded-md border px-3 py-2', mode === 'personalizada' ? 'border-accent/50 bg-accent/[0.08] font-medium' : 'border-border text-muted-foreground')}>
+              Mensagem personalizada
+            </button>
+            <button type="button" onClick={() => setMode('pronto')} className={cn('flex-1 rounded-md border px-3 py-2', mode === 'pronto' ? 'border-accent/50 bg-accent/[0.08] font-medium' : 'border-border text-muted-foreground')}>
+              Template pronto
+            </button>
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="c-tpl">Template</Label>
-            <select
-              id="c-tpl"
-              value={templateId}
-              onChange={(e) => setTemplateId(e.target.value)}
-              className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <option value="">Escolha um template…</option>
-              {activeTemplates.map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </select>
-            {activeTemplates.length === 0 && (
-              <p className="text-xs text-muted-foreground">Nenhum template ativo — cadastre um em “Templates aprovados”.</p>
-            )}
-            {template && (
-              <div className="overflow-hidden rounded-md bg-muted/50">
-                {template.headerMediaUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={template.headerMediaUrl} alt="Cabeçalho do template" className="max-h-40 w-full object-cover" />
-                )}
-                <p className="p-2.5 text-sm">{template.preview}</p>
-              </div>
-            )}
-            {template?.headerFormat && !template.headerMediaUrl && (
-              <p className="flex items-center gap-1.5 text-xs font-medium text-destructive">
-                <AlertTriangle className="size-3.5" /> Este template tem cabeçalho de imagem, mas nenhuma imagem foi configurada. Defina em “Templates aprovados” antes de disparar.
-              </p>
-            )}
+            <Label htmlFor="c-name">Nome da campanha</Label>
+            <Input id="c-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="ex.: SKY · Lançamento" />
           </div>
+
+          {mode === 'personalizada' ? (
+            <PersonalizedFields
+              shells={shells}
+              shellName={shellName}
+              setShellName={setShellName}
+              message={message}
+              setMessage={setMessage}
+              imageUrl={imageUrl}
+              setImageUrl={setImageUrl}
+              anyShellAvailable={anyShellAvailable}
+            />
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="c-tpl">Template</Label>
+              <select
+                id="c-tpl"
+                value={templateId}
+                onChange={(e) => setTemplateId(e.target.value)}
+                className="h-10 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Escolha um template…</option>
+                {activeTemplates.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+              {activeTemplates.length === 0 && (
+                <p className="text-xs text-muted-foreground">Nenhum template ativo — cadastre um em “Templates aprovados”.</p>
+              )}
+              {template && (
+                <div className="overflow-hidden rounded-md bg-muted/50">
+                  {template.headerMediaUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={template.headerMediaUrl} alt="Cabeçalho do template" className="max-h-40 w-full object-cover" />
+                  )}
+                  <p className="p-2.5 text-sm">{template.preview}</p>
+                </div>
+              )}
+              {template?.headerFormat && !template.headerMediaUrl && (
+                <p className="flex items-center gap-1.5 text-xs font-medium text-destructive">
+                  <AlertTriangle className="size-3.5" /> Este template tem cabeçalho de imagem, mas nenhuma imagem foi configurada. Defina em “Templates aprovados” antes de disparar.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Público */}
           <div className="space-y-2">
@@ -509,9 +545,10 @@ function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: 
             disabled={
               submitting ||
               !name.trim() ||
-              !templateId ||
               (audience.data?.count ?? 0) === 0 ||
-              Boolean(template?.headerFormat && !template.headerMediaUrl)
+              (mode === 'personalizada'
+                ? !shell?.available || !shell?.templateId || !message.trim() || !imageUrl.trim()
+                : !templateId || Boolean(template?.headerFormat && !template.headerMediaUrl))
             }
           >
             {submitting ? 'Criando…' : when === 'agendar' ? 'Agendar campanha' : 'Enviar campanha'}
@@ -519,6 +556,120 @@ function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: 
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Campos do modo "mensagem personalizada": botões + mensagem + imagem + preview. */
+function PersonalizedFields({
+  shells,
+  shellName,
+  setShellName,
+  message,
+  setMessage,
+  imageUrl,
+  setImageUrl,
+  anyShellAvailable,
+}: {
+  shells: CampaignShell[];
+  shellName: string;
+  setShellName: (n: string) => void;
+  message: string;
+  setMessage: (m: string) => void;
+  imageUrl: string;
+  setImageUrl: (u: string) => void;
+  anyShellAvailable: boolean;
+}) {
+  const shell = shells.find((s) => s.name === shellName);
+
+  if (shells.length > 0 && !anyShellAvailable) {
+    return (
+      <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <p className="flex items-center gap-1.5 font-medium">
+          <AlertTriangle className="size-4" /> Modelos de campanha personalizada ainda não disponíveis.
+        </p>
+        <p className="mt-1 text-xs text-destructive/90">
+          É preciso aprovar os modelos na Meta e clicar em “Sincronizar com a Meta” aqui embaixo. Enquanto isso, use “Template pronto”.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {/* Botões */}
+      <div className="space-y-1.5">
+        <Label>Botões</Label>
+        <div className="flex flex-col gap-1.5">
+          {shells.map((s) => (
+            <button
+              key={s.name}
+              type="button"
+              disabled={!s.available}
+              onClick={() => setShellName(s.name)}
+              className={cn(
+                'rounded-md border px-3 py-2 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+                shellName === s.name ? 'border-accent/50 bg-accent/[0.08] font-medium' : 'border-border hover:bg-muted',
+              )}
+            >
+              {s.label}
+              {!s.available && <span className="ml-2 text-xs text-muted-foreground">(não aprovado)</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Mensagem */}
+      <div className="space-y-1.5">
+        <Label htmlFor="c-msg">Mensagem</Label>
+        <textarea
+          id="c-msg"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          rows={3}
+          maxLength={600}
+          placeholder="Escreva a mensagem do empreendimento, ex.: Acaba de ser lançado o SKY, na Agronômica — alto padrão com vista para a baía. Posso te enviar o material completo?"
+          className="w-full resize-none rounded-md border border-input bg-card px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        />
+        <p className="text-right text-[11px] text-muted-foreground">{message.length}/600</p>
+      </div>
+
+      {/* Imagem */}
+      <div className="space-y-1.5">
+        <Label htmlFor="c-img">Imagem (URL pública)</Label>
+        <Input
+          id="c-img"
+          value={imageUrl}
+          onChange={(e) => setImageUrl(e.target.value)}
+          placeholder="https://materiais.nordenimoveis.com.br/sky/img/aerea.jpg"
+        />
+      </div>
+
+      {/* Preview estilo WhatsApp */}
+      <div className="space-y-1.5">
+        <Label>Prévia</Label>
+        <div className="overflow-hidden rounded-lg border border-border bg-muted/40">
+          {imageUrl.trim() && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={imageUrl.trim()} alt="Imagem da campanha" className="max-h-44 w-full object-cover" />
+          )}
+          <div className="p-3">
+            <p className="whitespace-pre-line text-sm text-foreground">
+              {`Olá, [cliente]! ${message.trim() || 'sua mensagem aqui…'}\n\nNorden Imóveis · Jurerê Internacional e região`}
+            </p>
+            {shell && shell.buttons.length > 0 && (
+              <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2">
+                {shell.buttons.map((b) => (
+                  <span key={b} className="text-center text-sm font-medium text-accent">{b}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          [cliente] vira o primeiro nome de cada lead no envio. Os botões já estão aprovados no modelo.
+        </p>
+      </div>
+    </div>
   );
 }
 

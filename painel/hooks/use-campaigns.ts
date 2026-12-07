@@ -8,6 +8,7 @@ import {
   deleteCampaign,
   deleteCampaignTemplate,
   getCampaignRecipients,
+  getCampaignShells,
   getCampaignTemplates,
   getCampaigns,
   launchCampaign,
@@ -18,6 +19,10 @@ import type { CampaignFilters } from '@/lib/types';
 
 export function useCampaignTemplates(enabled = true) {
   return useQuery({ queryKey: ['campaign-templates'], queryFn: getCampaignTemplates, enabled, staleTime: 60_000 });
+}
+
+export function useCampaignShells(enabled = true) {
+  return useQuery({ queryKey: ['campaign-shells'], queryFn: getCampaignShells, enabled, staleTime: 60_000 });
 }
 
 export function useCampaignRecipients(id: string | null) {
@@ -53,7 +58,7 @@ export function useCampaignMutations() {
   const qc = useQueryClient();
   const invalidate = () => qc.invalidateQueries({ queryKey: ['campaigns'] });
   return {
-    create: useMutation({ mutationFn: (i: { name: string; templateId: string; filters: CampaignFilters }) => createCampaign(i), onSuccess: invalidate }),
+    create: useMutation({ mutationFn: (i: { name: string; templateId: string; filters: CampaignFilters; message?: string; imageUrl?: string }) => createCampaign(i), onSuccess: invalidate }),
     launch: useMutation({ mutationFn: (v: { id: string; scheduledFor?: string | null }) => launchCampaign(v.id, v.scheduledFor), onSuccess: invalidate }),
     cancel: useMutation({ mutationFn: (id: string) => cancelCampaign(id), onSuccess: invalidate }),
     remove: useMutation({ mutationFn: (id: string) => deleteCampaign(id), onSuccess: invalidate }),
