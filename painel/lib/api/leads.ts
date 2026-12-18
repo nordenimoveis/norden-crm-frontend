@@ -197,3 +197,26 @@ export function importLeads(rows: ImportRow[]): Promise<ImportResult> {
     body: JSON.stringify({ rows }),
   });
 }
+
+/** Resumo devolvido por POST /leads/assign-owners (atribuição por "Gerenciado por" do Imobzi). */
+export interface AssignOwnersResult {
+  manager: string | null;
+  brokerName: string | null;
+  unmatchedManager: boolean;
+  rows: number;
+  withEmail: number;
+  blankEmail: number;
+  matched: number;
+  notFound: number;
+  alreadySame: number;
+  divergent: number;
+  assigned: number;
+}
+
+/** Atribui donos a partir da exportação "Gerenciado por" do Imobzi (casando por e-mail). */
+export function assignOwnersCsv(csv: string, opts: { dryRun?: boolean; overwrite?: boolean } = {}): Promise<AssignOwnersResult> {
+  return apiFetch<AssignOwnersResult>(`leads/assign-owners`, {
+    method: 'POST',
+    body: JSON.stringify({ csv, dryRun: opts.dryRun, overwrite: opts.overwrite }),
+  });
+}
