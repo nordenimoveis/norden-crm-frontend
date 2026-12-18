@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Search, Users as UsersIcon } from 'lucide-react';
+import { Building2, Search, Users as UsersIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { LeadPanel } from '@/components/lead-panel/lead-panel';
@@ -58,6 +58,16 @@ export function LeadsView() {
   );
 
   const { data: leads = [], isLoading } = useLeads(filters);
+  // Ordena pela data de entrada (conversão do Imobzi ou criação), mais recente primeiro.
+  const sorted = useMemo(
+    () =>
+      [...leads].sort((a, b) => {
+        const ta = Date.parse(a.convertedAt ?? a.createdAt ?? '') || 0;
+        const tb = Date.parse(b.convertedAt ?? b.createdAt ?? '') || 0;
+        return tb - ta;
+      }),
+    [leads],
+  );
   const brokers = useBrokers(manager).data ?? [];
   const stages = useStages().data ?? [];
   const stageLabel = (key: string) => stages.find((s) => s.key === key)?.label ?? key;
@@ -163,34 +173,36 @@ export function LeadsView() {
           (as colunas dividem a largura disponível e o conteúdo trunca). No
           mobile, o min-w força a rolagem horizontal. */}
       <div className="mt-2 overflow-x-auto rounded-xl border border-border">
-        <table className="w-full min-w-[48rem] table-fixed text-sm">
+        <table className="w-full min-w-[62rem] table-fixed text-sm">
           <colgroup>
-            <col className="w-[17%]" />{/* Nome */}
-            <col className="w-[13%]" />{/* Telefone */}
+            <col className="w-[15%]" />{/* Nome */}
+            <col className="w-[16%]" />{/* Imóvel */}
+            <col className="w-[10%]" />{/* Entrou em */}
+            <col className="w-[11%]" />{/* Telefone */}
             <col className="w-[9%]" />{/* Origem */}
-            <col className="w-[15%]" />{/* Campanha */}
-            <col className="w-[12%]" />{/* Etapa */}
-            <col className="w-[8%]" />{/* Temp. */}
-            <col className="w-[14%]" />{/* Corretor */}
-            <col className="w-[12%]" />{/* Funil */}
+            <col className="w-[12%]" />{/* Campanha */}
+            <col className="w-[10%]" />{/* Etapa */}
+            <col className="w-[9%]" />{/* Corretor */}
+            <col className="w-[8%]" />{/* Funil */}
           </colgroup>
           <thead>
             <tr className="border-b border-border bg-muted/30 text-left text-xs uppercase tracking-wide text-muted-foreground">
               <th className="px-3 py-2 font-medium">Nome</th>
+              <th className="px-3 py-2 font-medium">Imóvel</th>
+              <th className="px-3 py-2 font-medium">Entrou em</th>
               <th className="px-3 py-2 font-medium">Telefone</th>
               <th className="px-3 py-2 font-medium">Origem</th>
               <th className="px-3 py-2 font-medium">Campanha</th>
               <th className="px-3 py-2 font-medium">Etapa</th>
-              <th className="px-3 py-2 font-medium">Temp.</th>
               <th className="px-3 py-2 font-medium">Corretor</th>
               <th className="px-3 py-2 font-medium">Funil</th>
             </tr>
           </thead>
           <tbody>
-            {!isLoading && leads.length === 0 && (
-              <tr><td colSpan={8} className="px-3 py-8 text-center text-muted-foreground">Nenhum lead com esses filtros.</td></tr>
+            {!isLoading && sorted.length === 0 && (
+              <tr><td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">Nenhum lead com esses filtros.</td></tr>
             )}
-            {leads.map((l) => (
+            {sorted.map((l) => (
               <tr
                 key={l.id}
                 onClick={() => openLead(l.id)}
@@ -198,15 +210,25 @@ export function LeadsView() {
               >
                 <td className="px-3 py-2 font-medium text-foreground">
                   <span className="flex items-center gap-1.5">
-                    <span className={cn('size-2 shrink-0 rounded-full', TEMP_DOT[l.temperature])} />
+                    <span className={cn('size-2 shrink-0 rounded-full', TEMP_DOT[l.temperature])} title={TEMPERATURE_LABELS[l.temperature]} />
                     <span className="truncate">{l.name}</span>
                   </span>
                 </td>
+                <td className="truncate px-3 py-2 text-muted-foreground">
+                  {l.interest ? (
+                    <span className="flex items-center gap-1.5" title={l.interest}>
+                      <Building2 className="size-3.5 shrink-0 text-muted-foreground/60" />
+                      <span className="truncate text-foreground/80">{l.interest}</span>
+                    </span>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+                <td className="truncate px-3 py-2 tabular-nums text-muted-foreground">{fmtDate(l.convertedAt ?? l.createdAt)}</td>
                 <td className="truncate px-3 py-2 tabular-nums text-muted-foreground">{l.phone ?? '—'}</td>
                 <td className="px-3 py-2"><Badge variant="outline">{SOURCE_LABELS[l.source]}</Badge></td>
                 <td className="truncate px-3 py-2 text-muted-foreground">{l.campaign ?? '—'}</td>
                 <td className="truncate px-3 py-2 text-muted-foreground">{stageLabel(l.stage)}</td>
-                <td className="truncate px-3 py-2 text-muted-foreground">{TEMPERATURE_LABELS[l.temperature]}</td>
                 <td className="truncate px-3 py-2 text-muted-foreground">{l.brokerName ?? '—'}</td>
                 <td className="overflow-hidden px-2 py-2">
                   {l.inFunnel ? (
@@ -242,6 +264,14 @@ export function LeadsView() {
       <LeadPanel leadId={openLeadId} onClose={closeLead} />
     </div>
   );
+}
+
+/** Data curta pt-BR (dd/mm/aaaa); vazia vira travessão. */
+function fmtDate(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
 /** Select simples e estiloso (origem, etiqueta, campanha, corretor). */

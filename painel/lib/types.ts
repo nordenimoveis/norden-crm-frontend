@@ -243,6 +243,10 @@ export interface LeadSummary {
   aiUpdatedAt?: string | null;
   lostReasonId?: string | null;
   lostAt?: string | null;
+  /** Data de conversão/entrada (ex.: created_at do Imobzi). Cai para createdAt quando vazia. */
+  convertedAt?: string | null;
+  /** Valor do negócio associado (em reais), quando vindo de um negócio do Imobzi. */
+  dealValue?: number | null;
   createdAt?: string;
   updatedAt?: string;
 }
