@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowUp, ArrowUpDown, Briefcase, Building2, Search, Users as UsersIcon } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Building2, CircleCheck, Plus, Search, Users as UsersIcon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { LeadPanel } from '@/components/lead-panel/lead-panel';
@@ -223,12 +223,12 @@ export function LeadsView() {
         <table className="w-full min-w-[52rem] table-fixed text-sm">
           <colgroup>
             <col className="w-[22%]" />{/* Nome + telefone */}
-            <col className="w-[19%]" />{/* Imóvel */}
+            <col className="w-[18%]" />{/* Imóvel */}
             <col className="w-[12%]" />{/* Entrou em */}
             <col className="w-[15%]" />{/* Origem */}
             <col className="w-[13%]" />{/* Etapa */}
             <col className="w-[12%]" />{/* Corretor */}
-            <col className="w-[7%]" />{/* Funil */}
+            <col className="w-[8%]" />{/* Funil */}
           </colgroup>
           <thead>
             <tr className="border-b border-border bg-muted/30 text-left text-xs uppercase tracking-wide text-muted-foreground">
@@ -238,7 +238,7 @@ export function LeadsView() {
               <SortTh label="Origem" k="origin" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
               <SortTh label="Etapa" k="stage" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
               <SortTh label="Corretor" k="broker" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
-              <th className="px-3 py-2 font-medium">Funil</th>
+              <th className="px-2 py-2 text-center font-medium">Funil</th>
             </tr>
           </thead>
           <tbody>
@@ -272,18 +272,21 @@ export function LeadsView() {
                 <td className="px-3 py-2"><Badge variant="outline" className="max-w-full truncate">{origin(l)}</Badge></td>
                 <td className="truncate px-3 py-2 text-muted-foreground">{stageLabel(l.stage)}</td>
                 <td className="truncate px-3 py-2 text-muted-foreground">{l.brokerName ?? '—'}</td>
-                <td className="overflow-hidden px-2 py-2">
+                <td className="px-2 py-2 text-center">
                   {l.inFunnel ? (
-                    <Badge variant="outline">no funil</Badge>
+                    <span className="inline-flex text-accent" title="Já é um negócio (no funil)">
+                      <CircleCheck className="size-5" />
+                    </span>
                   ) : (
                     <Button
-                      size="sm"
+                      size="icon"
                       variant="outline"
-                      className="whitespace-nowrap"
+                      className="size-8 rounded-full"
                       onClick={(e) => { e.stopPropagation(); setDealLead({ id: l.id, name: l.name }); }}
-                      title="Transformar em negócio (entra no funil)"
+                      title="Criar negócio (entra no funil)"
+                      aria-label="Criar negócio"
                     >
-                      <Briefcase className="size-4" /> Criar
+                      <Plus className="size-4" />
                     </Button>
                   )}
                 </td>
