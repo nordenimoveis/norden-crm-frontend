@@ -71,8 +71,9 @@ export function AssignOwnersView() {
       <div className="space-y-1">
         <p className="text-sm text-muted-foreground">
           No Imobzi, exporte os contatos de cada corretor pelo <span className="font-medium text-foreground">Gerenciado por</span>.
-          O arquivo traz o nome do responsável e a lista <code>Nome;Email</code>. Aqui a gente casa cada contato pelo{' '}
-          <span className="font-medium text-foreground">e-mail</span> e preenche o corretor do lead. Faça um por corretor.
+          O arquivo traz o nome do responsável e a lista <code>Nome;Email</code>. A gente casa cada contato pelo{' '}
+          <span className="font-medium text-foreground">e-mail</span> e, no que faltar, pelo{' '}
+          <span className="font-medium text-foreground">nome</span> (só quando é único na base) e preenche o corretor. Faça um por corretor.
         </p>
         <p className="text-xs text-muted-foreground">
           Por padrão só preenche quem está <span className="font-medium">sem dono</span>. Rode a <span className="font-medium">prévia</span> antes de aplicar.
@@ -174,7 +175,9 @@ function ResultPanel({ result, applied }: { result: AssignOwnersResult; applied:
         <Row label="Com e-mail" value={result.withEmail} />
         <Row label="Sem e-mail (ignorados)" value={result.blankEmail} />
         <Row label="Casaram com um lead" value={result.matched} />
-        <Row label="E-mail não encontrado" value={result.notFound} />
+        <Row label="…destes, pelo nome" value={result.matchedByName} />
+        <Row label="Nome ambíguo (pulado)" value={result.ambiguousName} />
+        <Row label="Não encontrado" value={result.notFound} />
         <Row label="Já eram desse corretor" value={result.alreadySame} />
         <Row label="Têm outro corretor" value={result.divergent} />
       </dl>

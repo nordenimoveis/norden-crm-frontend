@@ -207,6 +207,8 @@ export interface AssignOwnersResult {
   withEmail: number;
   blankEmail: number;
   matched: number;
+  matchedByName: number;
+  ambiguousName: number;
   notFound: number;
   alreadySame: number;
   divergent: number;
