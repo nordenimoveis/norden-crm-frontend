@@ -205,6 +205,15 @@ export interface ReportSummary {
   cadence: { status: string; total: number }[];
 }
 
+/** Relatório por origem (inclui a Base Antiga do Imobzi). */
+export interface OriginReport {
+  periodDays: number;
+  totals: { leads: number; origins: number; withDeal: number; totalValue: number };
+  byOrigin: { origin: string; total: number; withDeal: number; value: number; lastAt: string | null }[];
+  monthly: { month: string; origin: string; total: number }[];
+  byEmpreendimento: { name: string; total: number; value: number }[];
+}
+
 export interface LeadSummary {
   id: string;
   name: string;
