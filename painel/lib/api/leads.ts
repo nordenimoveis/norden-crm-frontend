@@ -211,12 +211,17 @@ export interface AssignOwnersResult {
   alreadySame: number;
   divergent: number;
   assigned: number;
+  nameSuggestions: { leadId: string; oldName: string; newName: string }[];
+  namesApplied: number;
 }
 
 /** Atribui donos a partir da exportação "Gerenciado por" do Imobzi (casando por e-mail). */
-export function assignOwnersCsv(csv: string, opts: { dryRun?: boolean; overwrite?: boolean } = {}): Promise<AssignOwnersResult> {
+export function assignOwnersCsv(
+  csv: string,
+  opts: { dryRun?: boolean; overwrite?: boolean; applyNames?: boolean } = {},
+): Promise<AssignOwnersResult> {
   return apiFetch<AssignOwnersResult>(`leads/assign-owners`, {
     method: 'POST',
-    body: JSON.stringify({ csv, dryRun: opts.dryRun, overwrite: opts.overwrite }),
+    body: JSON.stringify({ csv, dryRun: opts.dryRun, overwrite: opts.overwrite, applyNames: opts.applyNames }),
   });
 }

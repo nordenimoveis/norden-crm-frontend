@@ -18,13 +18,14 @@ export function AssignOwnersView() {
   const [raw, setRaw] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
   const [overwrite, setOverwrite] = useState(false);
+  const [applyNames, setApplyNames] = useState(true);
   const [preview, setPreview] = useState<AssignOwnersResult | null>(null);
   const [applied, setApplied] = useState<AssignOwnersResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const run = useMutation({
-    mutationFn: (dryRun: boolean) => assignOwnersCsv(raw, { dryRun, overwrite }),
+    mutationFn: (dryRun: boolean) => assignOwnersCsv(raw, { dryRun, overwrite, applyNames }),
     onSuccess: (res, dryRun) => {
       setError(null);
       if (dryRun) {
@@ -107,10 +108,16 @@ export function AssignOwnersView() {
         />
       </div>
 
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} className="size-4 rounded border-input" />
-        Realinhar também quem já tem <span className="font-medium">outro</span> corretor (espelhar o Imobzi)
-      </label>
+      <div className="space-y-1.5">
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={applyNames} onChange={(e) => setApplyNames(e.target.checked)} className="size-4 rounded border-input" />
+          Corrigir nomes "placeholder" (N/d, Naoinformado) quando o e-mail der o nome com segurança
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} className="size-4 rounded border-input" />
+          Realinhar também quem já tem <span className="font-medium">outro</span> corretor (espelhar o Imobzi)
+        </label>
+      </div>
 
       {error && (
         <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
@@ -176,9 +183,37 @@ function ResultPanel({ result, applied }: { result: AssignOwnersResult; applied:
           {result.divergent} já têm outro corretor e foram mantidos. Marque “Realinhar…” se quiser espelhar o Imobzi.
         </p>
       )}
+
+      {result.nameSuggestions.length > 0 && (
+        <div className="space-y-1.5 border-t border-border pt-3">
+          <p className="text-xs font-medium">
+            {applied ? (
+              <>Nomes corrigidos: <span className="text-foreground">{result.namesApplied}</span></>
+            ) : (
+              <>Correções de nome propostas (alta confiança): <span className="text-foreground">{result.nameSuggestions.length}</span></>
+            )}
+          </p>
+          <ul className="max-h-56 space-y-0.5 overflow-y-auto text-xs">
+            {result.nameSuggestions.map((s) => (
+              <li key={s.leadId} className="flex items-center gap-2 text-muted-foreground">
+                <span className="truncate line-through decoration-muted-foreground/40">{s.oldName}</span>
+                <span aria-hidden>→</span>
+                <span className="truncate font-medium text-foreground">{s.newName}</span>
+              </li>
+            ))}
+          </ul>
+          {!applied && (
+            <p className="text-xs text-muted-foreground">
+              {applyNamesHint}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
+
+const applyNamesHint = 'Revise a lista. Com "Corrigir nomes" marcado, elas são aplicadas junto com os donos.';
 
 function Row({ label, value }: { label: string; value: number }) {
   return (
