@@ -420,7 +420,7 @@ function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: 
     try {
       const payload =
         mode === 'personalizada'
-          ? { name: name.trim(), templateId: shell?.templateId ?? '', filters, message: message.trim(), imageUrl: imageUrl.trim() }
+          ? { name: name.trim(), templateId: shell?.templateId ?? '', filters, message: message.trim(), imageUrl: imageUrl.trim() || undefined }
           : { name: name.trim(), templateId, filters };
       const campaign = await create.mutateAsync(payload);
       const iso = when === 'agendar' && scheduledFor ? new Date(scheduledFor).toISOString() : null;
