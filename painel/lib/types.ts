@@ -130,6 +130,15 @@ export interface CampaignFilters {
   campaigns?: string[];
   brokerId?: string | null;
   includeOld?: boolean;
+  /** Período de entrada (data 'YYYY-MM-DD'). */
+  convertedFrom?: string;
+  convertedTo?: string;
+  /** Pular quem já recebeu/está na fila deste modelo. */
+  skipTemplateName?: string;
+  /** Teto de destinatários (lote menor). */
+  limit?: number;
+  /** Ordem ao aplicar o teto. */
+  order?: 'oldest' | 'newest';
 }
 
 /** Campanha de origem do Meta Ads, com a contagem de leads. */

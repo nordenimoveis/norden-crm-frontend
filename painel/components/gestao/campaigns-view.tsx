@@ -377,16 +377,33 @@ function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: 
   const [sources, setSources] = useState<string[]>([]);
   const [campaignNames, setCampaignNames] = useState<string[]>([]);
   const [includeOld, setIncludeOld] = useState(false);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [limitStr, setLimitStr] = useState('');
+  const [order, setOrder] = useState<'oldest' | 'newest'>('oldest');
+  const [skipSent, setSkipSent] = useState(false);
   const [when, setWhen] = useState<'agora' | 'agendar'>('agora');
   const [scheduledFor, setScheduledFor] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const { data: leadCampaigns = [] } = useQuery({ queryKey: ['lead-campaigns'], queryFn: getLeadCampaigns });
 
-  const filters: CampaignFilters = useMemo(
-    () => ({ temperatures: temps, stages: stageKeys, sources, campaigns: campaignNames, includeOld }),
-    [temps, stageKeys, sources, campaignNames, includeOld],
-  );
+  const filters: CampaignFilters = useMemo(() => {
+    const templateName = mode === 'personalizada' ? shellName : activeTemplates.find((t) => t.id === templateId)?.name;
+    const lim = Number(limitStr);
+    return {
+      temperatures: temps,
+      stages: stageKeys,
+      sources,
+      campaigns: campaignNames,
+      includeOld,
+      convertedFrom: fromDate || undefined,
+      convertedTo: toDate || undefined,
+      skipTemplateName: skipSent && templateName ? templateName : undefined,
+      limit: Number.isFinite(lim) && lim > 0 ? lim : undefined,
+      order,
+    };
+  }, [temps, stageKeys, sources, campaignNames, includeOld, fromDate, toDate, skipSent, limitStr, order, mode, shellName, templateId, activeTemplates]);
   const debFilters = useDebouncedValue(filters, 400);
   const audience = useQuery({ queryKey: ['audience', debFilters], queryFn: () => previewAudience(debFilters) });
   const template = activeTemplates.find((t) => t.id === templateId);
@@ -506,9 +523,47 @@ function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: 
               <input type="checkbox" checked={includeOld} onChange={(e) => setIncludeOld(e.target.checked)} className="size-4" />
               Incluir Base Antiga
             </label>
-            <div className="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
+
+            {/* Período de entrada */}
+            <div className="flex flex-wrap items-end gap-3 pt-1">
+              <div>
+                <Label className="text-xs text-muted-foreground">Entraram de</Label>
+                <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className="mt-1 block h-9 rounded-md border border-input bg-card px-2.5 text-sm" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">até</Label>
+                <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className="mt-1 block h-9 rounded-md border border-input bg-card px-2.5 text-sm" />
+              </div>
+              {(fromDate || toDate) && (
+                <button type="button" onClick={() => { setFromDate(''); setToDate(''); }} className="h-9 text-xs text-muted-foreground underline-offset-2 hover:underline">limpar datas</button>
+              )}
+            </div>
+
+            {/* Lote: teto + ordem + pular enviados */}
+            <div className="flex flex-wrap items-end gap-3 pt-1">
+              <div>
+                <Label className="text-xs text-muted-foreground">Enviar no máximo</Label>
+                <input type="number" min={1} inputMode="numeric" placeholder="todos" value={limitStr} onChange={(e) => setLimitStr(e.target.value)} className="mt-1 block h-9 w-28 rounded-md border border-input bg-card px-2.5 text-sm" />
+              </div>
+              <div>
+                <Label className="text-xs text-muted-foreground">Começar pelos</Label>
+                <select value={order} onChange={(e) => setOrder(e.target.value as 'oldest' | 'newest')} className="mt-1 block h-9 rounded-md border border-input bg-card px-2.5 text-sm">
+                  <option value="oldest">mais antigos</option>
+                  <option value="newest">mais novos</option>
+                </select>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={skipSent} onChange={(e) => setSkipSent(e.target.checked)} className="size-4" />
+              Pular quem já recebeu (ou está na fila d)este modelo
+            </label>
+
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">
               <Users className="size-4 text-muted-foreground" />
-              <span className="font-medium">{audience.data?.count ?? '—'}</span> leads com telefone neste público
+              <span><span className="font-medium">{audience.data?.count ?? '—'}</span> leads no público</span>
+              {filters.limit != null && (audience.data?.count ?? 0) > filters.limit && (
+                <span className="text-muted-foreground">· enviará para <span className="font-medium text-foreground">{filters.limit}</span> (lote)</span>
+              )}
               {audience.isFetching && <span className="text-xs text-muted-foreground">atualizando…</span>}
             </div>
           </div>
