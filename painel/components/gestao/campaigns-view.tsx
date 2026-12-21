@@ -602,7 +602,7 @@ function CampaignComposer({ onClose, onError }: { onClose: () => void; onError: 
               !name.trim() ||
               (audience.data?.count ?? 0) === 0 ||
               (mode === 'personalizada'
-                ? !shell?.available || !shell?.templateId || !message.trim() || !imageUrl.trim()
+                ? !shell?.available || !shell?.templateId || !message.trim() || (shell?.image && !imageUrl.trim())
                 : !templateId || Boolean(template?.headerFormat && !template.headerMediaUrl))
             }
           >
@@ -688,16 +688,18 @@ function PersonalizedFields({
         <p className="text-right text-[11px] text-muted-foreground">{message.length}/600</p>
       </div>
 
-      {/* Imagem */}
-      <div className="space-y-1.5">
-        <Label htmlFor="c-img">Imagem (URL pública)</Label>
-        <Input
-          id="c-img"
-          value={imageUrl}
-          onChange={(e) => setImageUrl(e.target.value)}
-          placeholder="https://materiais.nordenimoveis.com.br/sky/img/aerea.jpg"
-        />
-      </div>
+      {/* Imagem — só nos modelos COM imagem. */}
+      {shell?.image && (
+        <div className="space-y-1.5">
+          <Label htmlFor="c-img">Imagem (URL pública)</Label>
+          <Input
+            id="c-img"
+            value={imageUrl}
+            onChange={(e) => setImageUrl(e.target.value)}
+            placeholder="https://materiais.nordenimoveis.com.br/sky/img/aerea.jpg"
+          />
+        </div>
+      )}
 
       {/* Preview estilo WhatsApp */}
       <div className="space-y-1.5">

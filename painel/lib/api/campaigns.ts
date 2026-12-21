@@ -26,6 +26,8 @@ export interface CampaignShell {
   name: string;
   label: string;
   buttons: string[];
+  /** true = cabeçalho de imagem (exige URL); false = texto puro. */
+  image: boolean;
   templateId: string | null;
   available: boolean;
 }
